@@ -7,13 +7,14 @@ interface SudokuCellProps {
   col: number;
   isSelected: boolean;
   isHighlighted: boolean;
+  isHint: boolean;
   isError: boolean;
   isSameValue: boolean;
   onClick: () => void;
 }
 
 export default function SudokuCell({
-  cell, row, col, isSelected, isHighlighted, isError, isSameValue, onClick,
+  cell, row, col, isSelected, isHighlighted, isHint, isError, isSameValue, onClick,
 }: SudokuCellProps) {
   const borderR = col === 2 || col === 5 ? 'border-r-2 border-r-grid-border' : 'border-r border-r-grid-border-thin';
   const borderB = row === 2 || row === 5 ? 'border-b-2 border-b-grid-border' : 'border-b border-b-grid-border-thin';
@@ -26,6 +27,8 @@ export default function SudokuCell({
         isSelected && 'bg-cell-selected',
         !isSelected && isHighlighted && 'bg-cell-highlight',
         !isSelected && !isHighlighted && isSameValue && 'bg-cell-highlight/60',
+        isHint && 'bg-cell-hint',
+        isHint && isSelected && 'ring-2 ring-inset ring-cell-input',
         isError && 'bg-cell-error',
         cell.given ? 'text-cell-given font-bold' : 'text-cell-input font-medium',
       )}

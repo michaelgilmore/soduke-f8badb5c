@@ -4,11 +4,15 @@ interface NumberPadProps {
   onNumber: (n: number) => void;
   onErase: () => void;
   onNoteToggle: () => void;
+  onHint: () => void;
+  hintDisabled: boolean;
   notesMode: boolean;
   counts: Record<number, number>;
 }
 
-export default function NumberPad({ onNumber, onErase, onNoteToggle, notesMode, counts }: NumberPadProps) {
+export default function NumberPad({
+  onNumber, onErase, onNoteToggle, onHint, hintDisabled, notesMode, counts,
+}: NumberPadProps) {
   return (
     <div className="w-full max-w-[min(95vw,32rem)] mx-auto space-y-2">
       <div className="grid grid-cols-9 gap-1.5">
@@ -44,6 +48,13 @@ export default function NumberPad({ onNumber, onErase, onNoteToggle, notesMode, 
           )}
         >
           Notes {notesMode ? 'ON' : 'OFF'}
+        </button>
+        <button
+          onClick={onHint}
+          disabled={hintDisabled}
+          className="flex-1 py-2.5 rounded-md font-body text-sm font-medium bg-secondary text-secondary-foreground hover:bg-accent hover:text-accent-foreground transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
+        >
+          Hint
         </button>
       </div>
     </div>

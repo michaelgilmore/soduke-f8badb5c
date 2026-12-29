@@ -43,6 +43,7 @@ All colors MUST be HSL.
     --cell-selected: 215 65% 92%;
     --cell-highlight: 215 40% 95%;
     --cell-error: 0 72% 94%;
+    --cell-hint: 45 90% 80%;
     --grid-border: 220 15% 30%;
     --grid-border-thin: 30 15% 78%;
 
@@ -97,6 +98,7 @@ All colors MUST be HSL.
     --cell-selected: 215 50% 20%;
     --cell-highlight: 215 30% 12%;
     --cell-error: 0 50% 20%;
+    --cell-hint: 45 60% 24%;
     --grid-border: 220 15% 40%;
     --grid-border-thin: 220 15% 22%;
 

@@ -25,6 +25,7 @@ export default {
           selected: "hsl(var(--cell-selected))",
           highlight: "hsl(var(--cell-highlight))",
           error: "hsl(var(--cell-error))",
+          hint: "hsl(var(--cell-hint))",
         },
         grid: {
           border: "hsl(var(--grid-border))",

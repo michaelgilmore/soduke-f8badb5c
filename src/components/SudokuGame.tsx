@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { generatePuzzle, checkErrors, isBoardComplete, Board, Difficulty, Cell } from "@/lib/sudoku";
+import { findHint, Hint } from "@/lib/hints";
 import SudokuGrid from "./SudokuGrid";
 import NumberPad from "./NumberPad";
+import HintPanel from "./HintPanel";
 import ThemeToggle from "./ThemeToggle";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +23,9 @@ export default function SudokuGame() {
   const [timer, setTimer] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   const [won, setWon] = useState(false);
+  const [hint, setHint] = useState<Hint | null>(null);
+  const [hintOpen, setHintOpen] = useState(false);
+  const [hintRevealed, setHintRevealed] = useState(false);
 
   const startNewGame = useCallback((diff: Difficulty) => {
     const { board: b, solution: s } = generatePuzzle(diff);
@@ -32,6 +37,7 @@ export default function SudokuGame() {
     setTimer(0);
     setIsRunning(true);
     setWon(false);
+    setHintOpen(false);
     setDifficulty(diff);
   }, []);
 
@@ -82,6 +88,8 @@ export default function SudokuGame() {
       }
       setBoard(newBoard);
       setErrors(checkErrors(newBoard, solution));
+      // Notes don't change the hint unless one replaced a number.
+      if (!notesMode || board[r][c].value !== null) setHintOpen(false);
 
       if (!notesMode && isBoardComplete(newBoard, solution)) {
         setWon(true);
@@ -100,7 +108,22 @@ export default function SudokuGame() {
     newBoard[r][c].notes = new Set();
     setBoard(newBoard);
     setErrors(checkErrors(newBoard, solution));
+    if (board[r][c].value !== null) setHintOpen(false);
   }, [selectedCell, board, solution, won]);
+
+  const handleHint = () => {
+    if (won) return;
+    const hasErrors = errors.some((row) => row.includes(true));
+    setHint(hasErrors ? null : findHint(board.map((row) => row.map((cell) => cell.value)), solution));
+    setHintRevealed(false);
+    setHintOpen(true);
+  };
+
+  const handleRevealHint = () => {
+    if (!hint) return;
+    setSelectedCell([hint.row, hint.col]);
+    setHintRevealed(true);
+  };
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -175,14 +198,26 @@ export default function SudokuGame() {
         board={board}
         errors={errors}
         selectedCell={selectedCell}
+        hint={hintOpen && hintRevealed ? hint : null}
         onCellClick={(r, c) => setSelectedCell([r, c])}
       />
+
+      {hintOpen && (
+        <HintPanel
+          hint={hint}
+          revealed={hintRevealed}
+          onReveal={handleRevealHint}
+          onClose={() => setHintOpen(false)}
+        />
+      )}
 
       <div className="mt-5">
         <NumberPad
           onNumber={handleNumber}
           onErase={handleErase}
           onNoteToggle={() => setNotesMode((m) => !m)}
+          onHint={handleHint}
+          hintDisabled={won}
           notesMode={notesMode}
           counts={counts}
         />

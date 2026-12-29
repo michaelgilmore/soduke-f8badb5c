@@ -1,15 +1,19 @@
 import { Board } from '@/lib/sudoku';
+import { Hint } from '@/lib/hints';
 import SudokuCell from './SudokuCell';
 
 interface SudokuGridProps {
   board: Board;
   errors: boolean[][];
   selectedCell: [number, number] | null;
+  /** Pattern to mark on the grid, once the player asks to see it. */
+  hint: Hint | null;
   onCellClick: (row: number, col: number) => void;
 }
 
-export default function SudokuGrid({ board, errors, selectedCell, onCellClick }: SudokuGridProps) {
+export default function SudokuGrid({ board, errors, selectedCell, hint, onCellClick }: SudokuGridProps) {
   const selectedValue = selectedCell ? board[selectedCell[0]][selectedCell[1]].value : null;
+  const hintCells = new Set(hint?.steps.flatMap((step) => step.cells.map(([r, c]) => `${r}-${c}`)));
 
   return (
     <div className="border-2 border-grid-border rounded-lg overflow-hidden shadow-lg w-full max-w-[min(90vw,28rem)] aspect-square mx-auto">
@@ -32,6 +36,7 @@ export default function SudokuGrid({ board, errors, selectedCell, onCellClick }:
                 col={c}
                 isSelected={isSelected}
                 isHighlighted={isHighlighted && !isSelected}
+                isHint={hintCells.has(`${r}-${c}`)}
                 isError={errors[r][c]}
                 isSameValue={isSameValue && !isSelected && !isHighlighted}
                 onClick={() => onCellClick(r, c)}
