@@ -1,3 +1,2 @@
-# Welcome to your Lovable project
+# Welcome to SoDuke, my take on Sudoku
 
-TODO: Document your project here
