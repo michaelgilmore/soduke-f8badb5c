@@ -52,26 +52,105 @@ function solve(grid: (number | null)[][]): boolean {
   return true;
 }
 
-export function generatePuzzle(difficulty: Difficulty): { board: Board; solution: number[][] } {
-  const grid: (number | null)[][] = Array.from({ length: 9 }, () => Array(9).fill(null));
-  solve(grid);
-  
-  const solution = grid.map(row => row.map(v => v!));
-  
-  const clues: Record<Difficulty, number> = { easy: 42, medium: 32, hard: 24 };
-  const totalToRemove = 81 - clues[difficulty];
-  
-  const positions = shuffle(
-    Array.from({ length: 81 }, (_, i) => [Math.floor(i / 9), i % 9] as [number, number])
-  );
-  
-  let removed = 0;
-  for (const [r, c] of positions) {
-    if (removed >= totalToRemove) break;
-    grid[r][c] = null;
-    removed++;
+/** True if the puzzle has exactly one solution. */
+export function hasUniqueSolution(puzzle: (number | null)[][]): boolean {
+  // Bit n of a mask is set when digit n is already used in that row/column/box.
+  const rows = Array(9).fill(0);
+  const cols = Array(9).fill(0);
+  const boxes = Array(9).fill(0);
+  const empty: [r: number, c: number, b: number][] = [];
+
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+      const v = puzzle[r][c];
+      if (v === null) {
+        empty.push([r, c, b]);
+        continue;
+      }
+      const bit = 1 << v;
+      if ((rows[r] | cols[c] | boxes[b]) & bit) return false; // conflicting givens
+      rows[r] |= bit;
+      cols[c] |= bit;
+      boxes[b] |= bit;
+    }
   }
-  
+
+  let found = 0;
+  const search = (depth: number) => {
+    if (depth === empty.length) {
+      found++;
+      return;
+    }
+    // Branch on the empty cell with the fewest candidates to keep the search small.
+    let bestIndex = depth;
+    let bestMask = 0;
+    let bestCount = 10;
+    for (let i = depth; i < empty.length && bestCount > 1; i++) {
+      const [r, c, b] = empty[i];
+      const mask = 0b1111111110 & ~(rows[r] | cols[c] | boxes[b]);
+      let count = 0;
+      for (let m = mask; m; m &= m - 1) count++;
+      if (count < bestCount) {
+        bestIndex = i;
+        bestMask = mask;
+        bestCount = count;
+      }
+    }
+    if (bestCount === 0) return;
+
+    [empty[depth], empty[bestIndex]] = [empty[bestIndex], empty[depth]];
+    const [r, c, b] = empty[depth];
+    for (let n = 1; n <= 9 && found < 2; n++) {
+      const bit = 1 << n;
+      if (!(bestMask & bit)) continue;
+      rows[r] |= bit;
+      cols[c] |= bit;
+      boxes[b] |= bit;
+      search(depth + 1);
+      rows[r] ^= bit;
+      cols[c] ^= bit;
+      boxes[b] ^= bit;
+    }
+    [empty[depth], empty[bestIndex]] = [empty[bestIndex], empty[depth]];
+  };
+  search(0);
+  return found === 1;
+}
+
+const CLUES: Record<Difficulty, number> = { easy: 42, medium: 32, hard: 24 };
+const MAX_ATTEMPTS = 20;
+
+export function generatePuzzle(difficulty: Difficulty): { board: Board; solution: number[][] } {
+  const target = CLUES[difficulty];
+  let grid: (number | null)[][] = [];
+  let solution: number[][] = [];
+  let fewestClues = Infinity;
+
+  // Not every solved grid can be dug down to the target, so retry with a new one
+  // and keep the best. Every candidate has exactly one solution.
+  for (let attempt = 0; attempt < MAX_ATTEMPTS && fewestClues > target; attempt++) {
+    const candidate: (number | null)[][] = Array.from({ length: 9 }, () => Array(9).fill(null));
+    solve(candidate);
+    const solved = candidate.map(row => row.map(v => v!));
+
+    let clues = 81;
+    for (const pos of shuffle(Array.from({ length: 81 }, (_, i) => i))) {
+      if (clues <= target) break;
+      const r = Math.floor(pos / 9);
+      const c = pos % 9;
+      candidate[r][c] = null;
+      if (hasUniqueSolution(candidate)) clues--;
+      else candidate[r][c] = solved[r][c];
+    }
+
+    if (clues < fewestClues) {
+      fewestClues = clues;
+      grid = candidate;
+      solution = solved;
+    }
+  }
+
   const board: Board = grid.map((row, r) =>
     row.map((val, c) => ({
       value: val,
